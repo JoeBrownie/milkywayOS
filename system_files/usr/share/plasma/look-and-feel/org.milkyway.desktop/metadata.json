@@ -1,0 +1,11 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Id": "org.milkyway.desktop",
+    "Name": "Milkyway",
+    "Description": "Dunkles Design mit Dock und globaler Menüleiste",
+    "License": "GPL-2.0-or-later",
+    "Version": "0.1"
+  },
+  "X-Plasma-APIVersion": "2"
+}

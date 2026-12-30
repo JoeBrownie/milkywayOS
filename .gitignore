@@ -1,0 +1,5 @@
+output/
+upload/
+config.toml
+__pycache__/
+*.iso

@@ -1,0 +1,45 @@
+name: 1 - Abbild bauen
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**/*.md"]
+  schedule:
+    - cron: "17 3 * * 1" # jeden Montag, holt Fedora-Updates
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Speicherplatz schaffen
+        uses: ublue-os/remove-unwanted-software@695eb75bc387dbcd9685a8e72d23439d8686cba6
+
+      - name: Name bestimmen
+        env:
+          REPO: ${{ github.repository }}
+        run: echo "IMAGE=ghcr.io/${REPO,,}" >> "$GITHUB_ENV"
+
+      - name: Abbild bauen
+        run: podman build --pull=newer -t "$IMAGE:latest" .
+
+      - name: Veröffentlichen
+        if: github.ref == 'refs/heads/main'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          echo "$TOKEN" | podman login ghcr.io -u "$ACTOR" --password-stdin
+          DATE_TAG="$(date -u +%Y%m%d)"
+          podman tag "$IMAGE:latest" "$IMAGE:$DATE_TAG"
+          podman push "$IMAGE:$DATE_TAG"
+          podman push "$IMAGE:latest"
