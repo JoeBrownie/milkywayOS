@@ -5,7 +5,7 @@ on:
 
 jobs:
   iso:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04 # 26.04 blockiert Mounts im ISO-Builder
     permissions:
       contents: read
       packages: read
