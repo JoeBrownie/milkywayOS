@@ -44,6 +44,9 @@ def sprinkle(count, lo, hi, weight=None):
     stars[sy, sx] = np.maximum(stars[sy, sx], b)
 sprinkle(14000, 25, 200)
 sprinkle(120000, 20, 170, np.clip(light, 0, 1))
+# Helle Mitte dämpfen, dunkle Bereiche und Farbton behalten
+peak = rgb.max(axis=2, keepdims=True)
+rgb *= 215 * (1 - np.exp(-peak / 215)) / np.maximum(peak, 1)
 rgb += stars[..., None] * np.array([0.92, 0.95, 1.0])
 big = np.zeros((H, W), np.float32)
 for _ in range(110):

@@ -1,6 +1,11 @@
 name: 3 - VM-Test mit Screenshot
 on:
   workflow_dispatch:
+    inputs:
+      quelltext:
+        description: "Abbild frisch aus diesem Zweig bauen statt das veröffentlichte zu testen"
+        type: boolean
+        default: false
 jobs:
   vm:
     runs-on: ubuntu-24.04 # 26.04 blockiert Mounts im Builder
@@ -18,11 +23,16 @@ jobs:
       - name: Test-Disk bauen
         env:
           REPO: ${{ github.repository }}
+          SOURCE: ${{ inputs.quelltext }}
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ACTOR: ${{ github.actor }}
         run: |
           echo "$TOKEN" | sudo podman login ghcr.io -u "$ACTOR" --password-stdin
           IMAGE="ghcr.io/${REPO,,}:latest"
+          if [ "$SOURCE" = true ]; then
+            sudo podman build -t localhost/base .
+            IMAGE=localhost/base
+          fi
           sudo podman build --build-arg IMAGE="$IMAGE" -t localhost/vmtest tests
           ssh-keygen -q -t ed25519 -N '' -f key
           truncate -s 30G disk.raw
@@ -46,22 +56,33 @@ jobs:
           vm() { ssh -i key -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 -o LogLevel=ERROR root@127.0.0.1 "$@"; }
           shot() { echo "screendump $PWD/s.ppm" | socat - UNIX-CONNECT:mon.sock >/dev/null; sleep 3; convert s.ppm "result/$1.png"; }
           ready() { for _ in $(seq 1 60); do vm "$@" && return 0; sleep 5; done; return 1; }
-          # 1. Erster Start: Einrichtungsassistent
+          # 1. Erster Start: Bootanimation, dann Einrichtungsassistent
+          for i in 1 2 3 4 5; do shot "boot-$i"; done
           ready pgrep -f libexec/plasma-setup || true
           sleep 40
           shot assistent
-          # 2. Benutzer so anlegen, wie es der Assistent tut
+          # 2. Benutzer so anlegen, wie es der Assistent tut, danach Anmeldebildschirm
           vm bash -s < tests/first-user.sh
           vm systemctl reboot || true
           sleep 20
+          ready pgrep -f plasma-login-greeter || true
+          sleep 20
+          shot anmeldung
           # 3. Desktop des neuen Benutzers
+          vm bash -s < tests/autologin.sh
           ready pgrep -u tester plasmashell
           sleep 45
+          vm pkill plasma-welcome || true
+          sleep 3
           shot desktop
+          vm bash -s < tests/open-app.sh || true
+          sleep 12
+          shot programm
           vm bash -s < tests/collect.sh > result/info.txt 2>&1 || true
           cat result/info.txt
           grep -q '^org.milkyway.desktop' result/info.txt
           grep -q '^icon=milkyway-logo' result/info.txt
+          grep -q '^hostname=milkyway$' result/info.txt
       - name: Vorschau ins Log
         if: always()
         run: |

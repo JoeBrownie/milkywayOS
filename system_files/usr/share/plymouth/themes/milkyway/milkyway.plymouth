@@ -1,0 +1,40 @@
+[Plymouth Theme]
+Name=Milkyway
+Description=Milkyway-Logo mit kreisenden Sternen
+ModuleName=two-step
+
+[two-step]
+Font=Noto Sans 12
+TitleFont=Noto Sans Light 30
+ImageDir=/usr/share/plymouth/themes/milkyway
+DialogHorizontalAlignment=.5
+DialogVerticalAlignment=.75
+TitleHorizontalAlignment=.5
+TitleVerticalAlignment=.75
+HorizontalAlignment=.5
+VerticalAlignment=.5
+Transition=none
+BackgroundStartColor=0x070714
+BackgroundEndColor=0x070714
+ProgressBarBackgroundColor=0x26253f
+ProgressBarForegroundColor=0x8b6cff
+MessageBelowAnimation=true
+
+[boot-up]
+UseEndAnimation=false
+
+[shutdown]
+UseEndAnimation=false
+
+[reboot]
+UseEndAnimation=false
+
+[updates]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+
+[system-upgrade]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true

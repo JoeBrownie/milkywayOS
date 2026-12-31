@@ -10,6 +10,8 @@ packages=(
   fastfetch
   haruna
   langpacks-de
+  papirus-icon-theme
+  papirus-icon-theme-dark
 )
 dnf5 install -y "${packages[@]}"
 dnf5 clean all
@@ -27,7 +29,7 @@ set_os_release() {
   echo "$1=\"$2\"" >> /usr/lib/os-release
 }
 set_os_release NAME "Milkyway"
-set_os_release PRETTY_NAME "Milkyway OS 0.1"
+set_os_release PRETTY_NAME "Milkyway OS 0.2"
 set_os_release DEFAULT_HOSTNAME "milkyway"
 set_os_release LOGO "milkyway-logo"
 
@@ -35,9 +37,48 @@ set_os_release LOGO "milkyway-logo"
 # setzt und damit unseres überschreibt. Milkyway bringt sein Design selbst mit.
 rm -r /usr/share/plasma/packages/org.kde.plasmasetup.prepare
 
-gtk-update-icon-cache -f /usr/share/icons/hicolor || true
+# Begrüssung des Assistenten: «Plasma Desktop» heisst hier «Milkyway»
+python3 /ctx/rename_in_mo.py org.kde.plasmasetup "Plasma Desktop" "Milkyway"
+
+# Hintergrund des Assistenten ist fest auf «Next» verdrahtet
+wall=/usr/share/wallpapers/Milkyway/contents/images/3840x2160.jpg
+find /usr/share/wallpapers/Next/contents -name '*.png' -exec ln -sfn "$wall" {} \;
+
+# Anmeldebildschirm
+sed -i 's|/usr/share/wallpapers/Fedora/|/usr/share/wallpapers/Milkyway/|' /usr/lib/plasmalogin/defaults.conf
+
+# Papirus-Ordner violett statt blau
+for dir in /usr/share/icons/Papirus/*/places; do
+  [ -L "$dir" ] && continue
+  while IFS= read -r link; do
+    target=$(readlink "$link")
+    violet=${target/-blue/-violet}
+    if [ "$target" != "$violet" ] && [ -e "$dir/$violet" ]; then
+      ln -sfn "$violet" "$link"
+    fi
+  done < <(find "$dir" -maxdepth 1 -type l)
+done
+for theme in Papirus Papirus-Dark hicolor; do
+  gtk-update-icon-cache -f "/usr/share/icons/$theme" || true
+done
+
+# Bootanimation: Eingabefelder vom Standard übernehmen, dann ins Startabbild einbauen.
+# Damit kennt das Startabbild auch den Gerätenamen aus os-release.
+boot=/usr/share/plymouth/themes/milkyway
+for f in bullet capslock entry keyboard keymap-render lock; do
+  cp "/usr/share/plymouth/themes/spinner/$f.png" "$boot/"
+done
+plymouth-set-default-theme milkyway
+kver=$(ls /usr/lib/modules)
+DRACUT_NO_XATTR=1 dracut --no-hostonly --kver "$kver" --reproducible --add ostree \
+  -f "/usr/lib/modules/$kver/initramfs.img"
+chmod 0600 "/usr/lib/modules/$kver/initramfs.img"
 
 # Abbruch, falls etwas Wichtiges fehlt
 grep -q '^ID=fedora$' /usr/lib/os-release
-test -f /usr/share/wallpapers/Milkyway/contents/images/3840x2160.jpg
+test -f "$wall"
 test -f /usr/share/plasma/look-and-feel/org.milkyway.desktop/metadata.json
+grep -q Milkyway /usr/lib/plasmalogin/defaults.conf
+[ "$(plymouth-set-default-theme)" = milkyway ]
+lsinitrd "/usr/lib/modules/$kver/initramfs.img" > /tmp/initrd.txt
+grep -q themes/milkyway/throbber-0001.png /tmp/initrd.txt

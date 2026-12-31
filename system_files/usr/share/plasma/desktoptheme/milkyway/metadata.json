@@ -1,0 +1,10 @@
+{
+  "KPlugin": {
+    "Id": "milkyway",
+    "Name": "Milkyway",
+    "Description": "Runde, durchscheinende Leisten",
+    "License": "LGPL-2.1-or-later",
+    "Version": "0.2"
+  },
+  "X-Plasma-API": "5.0"
+}
