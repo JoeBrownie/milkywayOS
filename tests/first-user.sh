@@ -10,5 +10,3 @@ fi
 restorecon -R /home/tester
 touch /etc/plasma-setup-done
 rm -f /etc/plasmalogin.conf.d/*plasma-setup* /etc/sddm.conf.d/*plasma-setup*
-mkdir -p /etc/plasmalogin.conf.d
-printf '[Autologin]\nUser=tester\nSession=plasma\n' > /etc/plasmalogin.conf.d/test.conf

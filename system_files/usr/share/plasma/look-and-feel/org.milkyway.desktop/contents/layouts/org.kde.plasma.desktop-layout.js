@@ -3,6 +3,7 @@ var bar = new Panel;
 bar.location = "top";
 bar.height = 30;
 bar.floating = false;
+bar.opacity = "translucent";
 
 var launcher = bar.addWidget("org.kde.plasma.kickoff");
 launcher.currentConfigGroup = ["General"];
@@ -11,7 +12,9 @@ launcher.writeConfig("icon", "milkyway-logo");
 bar.addWidget("org.kde.plasma.appmenu");
 bar.addWidget("org.kde.plasma.panelspacer");
 bar.addWidget("org.kde.plasma.systemtray");
-bar.addWidget("org.kde.plasma.digitalclock");
+var clock = bar.addWidget("org.kde.plasma.digitalclock");
+clock.currentConfigGroup = ["Appearance"];
+clock.writeConfig("dateDisplayFormat", "BesideTime");
 
 // Dock unten
 var dock = new Panel;
@@ -21,6 +24,7 @@ dock.alignment = "center";
 dock.lengthMode = "fit";
 dock.floating = true;
 dock.hiding = "dodgewindows";
+dock.opacity = "translucent";
 
 var tasks = dock.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];

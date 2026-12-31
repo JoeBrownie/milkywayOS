@@ -19,6 +19,11 @@ Eigenes Linux-System auf Basis von Fedora Kinoite 44 mit KDE Plasma. Privates Pr
 ## Automatischer Test
 **Actions → 3 - VM-Test mit Screenshot** startet das aktuelle Abbild in einer VM, spielt den ersten Start nach und legt Screenshots unter *Artifacts* ab.
 
+Mit dem Haken bei *quelltext* baut er das Abbild frisch aus dem gewählten Zweig, statt das veröffentlichte zu testen.
+
+## Copy-Paste zwischen Windows und Milkyway
+In Milkyway unter *Systemeinstellungen → Netzwerk → Entfernte Arbeitsfläche* einen Benutzer anlegen und den Server einschalten. Danach unter Windows mit *Remotedesktopverbindung* (`mstsc`) auf die IP-Adresse der VM verbinden.
+
 ## Design von Hand setzen
     plasma-apply-lookandfeel --apply org.milkyway.desktop --resetLayout
 
@@ -26,7 +31,7 @@ Eigenes Linux-System auf Basis von Fedora Kinoite 44 mit KDE Plasma. Privates Pr
 - [ ] Startmenü-Logo, Hintergrund und dunkle Farben sind da
 - [ ] Menüleiste oben, Dock unten
 - [ ] Oberfläche auf Deutsch, Schweizer Tastatur (ü, è, $)
-- [ ] `cat /etc/os-release` zeigt «Milkyway OS 0.1»
+- [ ] `cat /etc/os-release` zeigt «Milkyway OS 0.2»
 - [ ] `sudo bootc status` zeigt `ghcr.io/joebrownie/milkywayos:latest`
 
 ## Aktualisieren und zurückrollen
@@ -39,6 +44,7 @@ Eigenes Linux-System auf Basis von Fedora Kinoite 44 mit KDE Plasma. Privates Pr
 | Pakete, Systemname | `build_files/build.sh` |
 | Dock und Menüleiste | `system_files/usr/share/plasma/look-and-feel/org.milkyway.desktop/contents/layouts/` |
 | Farben, Hintergrund | `tools/make_assets.py` |
+| Leisten-Form, Bootanimation | `tools/make_theme.py` |
 | Logo | `system_files/usr/share/icons/hicolor/scalable/apps/milkyway-logo.svg` |
 | Installer | `disk_config/iso.toml` |
 
