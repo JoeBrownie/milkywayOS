@@ -1,0 +1,78 @@
+name: 3 - VM-Test mit Screenshot
+on:
+  workflow_dispatch:
+jobs:
+  vm:
+    runs-on: ubuntu-24.04 # 26.04 blockiert Mounts im Builder
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ublue-os/remove-unwanted-software@695eb75bc387dbcd9685a8e72d23439d8686cba6
+      - name: Werkzeuge
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq qemu-system-x86 ovmf socat imagemagick
+          sudo chmod 666 /dev/kvm
+      - name: Test-Disk bauen
+        env:
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          echo "$TOKEN" | sudo podman login ghcr.io -u "$ACTOR" --password-stdin
+          IMAGE="ghcr.io/${REPO,,}:latest"
+          sudo podman build --build-arg IMAGE="$IMAGE" -t localhost/vmtest tests
+          ssh-keygen -q -t ed25519 -N '' -f key
+          truncate -s 30G disk.raw
+          sudo podman run --rm --privileged --pid=host \
+            --security-opt label=type:unconfined_t \
+            -v /var/lib/containers:/var/lib/containers -v /dev:/dev -v "$PWD":/work \
+            localhost/vmtest bootc install to-disk --generic-image --via-loopback \
+            --filesystem ext4 --root-ssh-authorized-keys /work/key.pub /work/disk.raw
+      - name: Starten und prüfen
+        run: |
+          mkdir -p result
+          sudo chown "$USER" disk.raw key
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+          qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 6G -machine q35 \
+            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+            -drive if=pflash,format=raw,file=vars.fd \
+            -drive file=disk.raw,format=raw,if=virtio \
+            -device virtio-vga,xres=1600,yres=900 -display none \
+            -nic user,model=virtio,hostfwd=tcp::2222-:22 \
+            -monitor unix:mon.sock,server,nowait -daemonize
+          vm() { ssh -i key -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 -o LogLevel=ERROR root@127.0.0.1 "$@"; }
+          shot() { echo "screendump $PWD/s.ppm" | socat - UNIX-CONNECT:mon.sock >/dev/null; sleep 3; convert s.ppm "result/$1.png"; }
+          ready() { for _ in $(seq 1 60); do vm "$@" && return 0; sleep 5; done; return 1; }
+          # 1. Erster Start: Einrichtungsassistent
+          ready pgrep -f libexec/plasma-setup || true
+          sleep 40
+          shot assistent
+          # 2. Benutzer so anlegen, wie es der Assistent tut
+          vm bash -s < tests/first-user.sh
+          vm systemctl reboot || true
+          sleep 20
+          # 3. Desktop des neuen Benutzers
+          ready pgrep -u tester plasmashell
+          sleep 45
+          shot desktop
+          vm bash -s < tests/collect.sh > result/info.txt 2>&1 || true
+          cat result/info.txt
+          grep -q '^org.milkyway.desktop' result/info.txt
+          grep -q '^icon=milkyway-logo' result/info.txt
+      - name: Vorschau ins Log
+        if: always()
+        run: |
+          for f in result/*.png; do
+            echo "@@IMG $(basename "$f" .png)"
+            convert "$f" -resize 1280x -quality 70 jpg:- | base64 -w 200
+            echo "@@END"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: vm-test
+          path: result/
+          retention-days: 5

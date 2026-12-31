@@ -31,6 +31,10 @@ set_os_release PRETTY_NAME "Milkyway OS 0.1"
 set_os_release DEFAULT_HOSTNAME "milkyway"
 set_os_release LOGO "milkyway-logo"
 
+# Der Einrichtungsassistent hat eine Seite «Dunkles Design», die das KDE-Standarddesign
+# setzt und damit unseres überschreibt. Milkyway bringt sein Design selbst mit.
+rm -r /usr/share/plasma/packages/org.kde.plasmasetup.prepare
+
 gtk-update-icon-cache -f /usr/share/icons/hicolor || true
 
 # Abbruch, falls etwas Wichtiges fehlt

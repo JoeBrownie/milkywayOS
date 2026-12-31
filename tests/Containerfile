@@ -1,0 +1,4 @@
+# Nur für den automatischen Test: SSH-Zugang, damit der Test in die VM schauen kann
+ARG IMAGE
+FROM ${IMAGE}
+RUN systemctl enable sshd

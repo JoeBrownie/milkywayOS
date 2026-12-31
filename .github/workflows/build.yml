@@ -3,7 +3,7 @@ name: 1 - Abbild bauen
 on:
   push:
     branches: [main]
-    paths-ignore: ["**/*.md", ".github/workflows/iso.yml", "disk_config/**"]
+    paths-ignore: ["**/*.md", ".github/workflows/iso.yml", "disk_config/**", ".github/workflows/vmtest.yml", "tests/**"]
   schedule:
     - cron: "17 3 * * 1" # jeden Montag, holt Fedora-Updates
   workflow_dispatch:

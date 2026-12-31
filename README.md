@@ -16,6 +16,12 @@ Eigenes Linux-System auf Basis von Fedora Kinoite 44 mit KDE Plasma. Privates Pr
 
 > **Achtung:** Das ISO ist ein Installer, kein Live-System. Auf einem echten Gerät löscht er die gewählte Disk. Vorerst nur in der VM verwenden.
 
+## Automatischer Test
+**Actions → 3 - VM-Test mit Screenshot** startet das aktuelle Abbild in einer VM, spielt den ersten Start nach und legt Screenshots unter *Artifacts* ab.
+
+## Design von Hand setzen
+    plasma-apply-lookandfeel --apply org.milkyway.desktop --resetLayout
+
 ## Prüfliste
 - [ ] Startmenü-Logo, Hintergrund und dunkle Farben sind da
 - [ ] Menüleiste oben, Dock unten
