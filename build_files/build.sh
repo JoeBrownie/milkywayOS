@@ -40,9 +40,10 @@ rm -r /usr/share/plasma/packages/org.kde.plasmasetup.prepare
 # Begrüssung des Assistenten: «Plasma Desktop» heisst hier «Milkyway»
 python3 /ctx/rename_in_mo.py org.kde.plasmasetup "Plasma Desktop" "Milkyway"
 
-# Hintergrund des Assistenten ist fest auf «Next» verdrahtet
+# Fedoras Standardbild durch unseres ersetzen, der Assistent hat es fest eingebaut.
+# Die Endung .jxl bleibt, erkannt wird das Bild am Inhalt.
 wall=/usr/share/wallpapers/Milkyway/contents/images/3840x2160.jpg
-find /usr/share/wallpapers/Next/contents -name '*.png' -exec ln -sfn "$wall" {} \;
+find /usr/share/backgrounds/f44/default -name '*.jxl' -exec ln -sfn "$wall" {} \;
 
 # Anmeldebildschirm
 sed -i 's|/usr/share/wallpapers/Fedora/|/usr/share/wallpapers/Milkyway/|' /usr/lib/plasmalogin/defaults.conf
@@ -57,6 +58,15 @@ for dir in /usr/share/icons/Papirus/*/places; do
       ln -sfn "$violet" "$link"
     fi
   done < <(find "$dir" -maxdepth 1 -type l)
+done
+# Dateimanager im Dock passend zu den Ordnern
+for dir in /usr/share/icons/Papirus/*/apps; do
+  [ -L "$dir" ] && continue
+  if [ -e "$dir/../places/folder-violet.svg" ]; then
+    for icon in system-file-manager org.kde.dolphin; do
+      ln -sfn ../places/folder-violet.svg "$dir/$icon.svg"
+    done
+  fi
 done
 for theme in Papirus Papirus-Dark hicolor; do
   gtk-update-icon-cache -f "/usr/share/icons/$theme" || true
@@ -77,6 +87,7 @@ chmod 0600 "/usr/lib/modules/$kver/initramfs.img"
 # Abbruch, falls etwas Wichtiges fehlt
 grep -q '^ID=fedora$' /usr/lib/os-release
 test -f "$wall"
+[ "$(readlink -f /usr/share/wallpapers/Fedora/contents/images/5120x2880.jxl)" = "$wall" ]
 test -f /usr/share/plasma/look-and-feel/org.milkyway.desktop/metadata.json
 grep -q Milkyway /usr/lib/plasmalogin/defaults.conf
 [ "$(plymouth-set-default-theme)" = milkyway ]
